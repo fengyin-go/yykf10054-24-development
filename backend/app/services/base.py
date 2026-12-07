@@ -24,6 +24,8 @@ class BaseModuleService:
         status: str | None = None,
         page: int = 1,
         size: int = 20,
+        role: str | None = None,
+        user: str | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         rows = list(store.rows(self.MODULE))
         for field, expected in (filters or {}).items():
@@ -41,7 +43,8 @@ class BaseModuleService:
         start = (page - 1) * size
         return rows[start:start + size], total
 
-    def get_entry(self, entry_id: int) -> dict[str, Any] | None:
+    def get_entry(self, entry_id: int, role: str | None = None,
+                  user: str | None = None) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:

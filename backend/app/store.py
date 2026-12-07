@@ -26,6 +26,16 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            # 新版本引入的业务模块在旧库里没有行，按种子数据补齐，已有模块保持现场数据不动。
+            present = {name for (name,) in db.execute("SELECT name FROM modules")}
+            db.executemany(
+                "INSERT INTO modules VALUES (?,?)",
+                [
+                    (name, json.dumps(rows, ensure_ascii=False))
+                    for name, rows in SEED_ROWS.items()
+                    if name not in present
+                ],
+            )
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)

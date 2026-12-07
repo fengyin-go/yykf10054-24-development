@@ -21,6 +21,11 @@ def require_service(module: str):
     return service
 
 
+def caller(request: Request) -> tuple[str | None, str | None]:
+    """角色与操作人来自请求头；缺省时按最低权限的接手人视角处理。"""
+    return request.headers.get("X-Access-Role"), request.headers.get("X-Access-User")
+
+
 @router.get("/{module}", response_model=PageResult[dict])
 def list_entries(
     module: str,
@@ -36,8 +41,10 @@ def list_entries(
         for key, value in request.query_params.items()
         if key in service.LIST_FIELDS and value.strip()
     }
+    role, user = caller(request)
     items, total = service.list_entries(
-        filters=filters, keyword=keyword, status=status, page=page, size=size)
+        filters=filters, keyword=keyword, status=status, page=page, size=size,
+        role=role, user=user)
     return PageResult(items=items, total=total, page=page, size=size)
 
 
@@ -54,8 +61,10 @@ def export_entries(
         for key, value in request.query_params.items()
         if key in service.LIST_FIELDS and value.strip()
     }
+    role, user = caller(request)
     items, _ = service.list_entries(
-        filters=filters, keyword=keyword, status=status, page=1, size=1_000_000)
+        filters=filters, keyword=keyword, status=status, page=1, size=1_000_000,
+        role=role, user=user)
     output = io.StringIO()
     output.write("\ufeff")
     writer = csv.writer(output, lineterminator="\n")
@@ -74,9 +83,10 @@ def export_entries(
 
 
 @router.get("/{module}/{entry_id}", response_model=dict)
-def get_entry(module: str, entry_id: int) -> dict[str, Any]:
+def get_entry(module: str, entry_id: int, request: Request) -> dict[str, Any]:
     service = require_service(module)
-    entry = service.get_entry(entry_id)
+    role, user = caller(request)
+    entry = service.get_entry(entry_id, role=role, user=user)
     if entry is None:
         raise HTTPException(status_code=404, detail=f"{service.ENTITY} {entry_id} 不存在或已归档")
     return entry

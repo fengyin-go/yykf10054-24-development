@@ -29,3 +29,20 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class ExceptionApplyPayload(BaseModel):
+    purpose: str = ""
+
+
+class RedeemPayload(BaseModel):
+    remark: str | None = None
+
+
+class HandoffPayload(BaseModel):
+    to_user: str = ""
+
+
+class RetryReviewPayload(BaseModel):
+    mode: str = "普通试算"
+    conclusion: str | None = None
